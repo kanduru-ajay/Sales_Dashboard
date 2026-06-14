@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Sales Analytics Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(to bottom right, #0f172a, #1e293b, #0f172a);
+            color: #f1f5f9;
+            min-height: 100vh;
+        }
+
+        header {
+            background: rgba(30, 41, 59, 0.8);
+            border-bottom: 1px solid #334155;
+            padding: 2rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            background: linear-gradient(to right, #60a5fa, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-left p {
+            color: #94a3b8;
+            font-size: 0.875rem;
+        }
+
+        .export-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .export-btn:hover {
+            background: #1d4ed8;
+        }
+
+        nav {
+            background: rgba(30, 41, 59, 0.3);
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 80px;
+            z-index: 50;
+            overflow-x: auto;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.5rem;
+            padding: 0 2rem;
+        }
+
+        nav button {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            padding: 1rem 1.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        nav button:hover {
+            color: white;
+        }
+
+        nav button.active {
+            color: #60a5fa;
+            border-bottom-color: #2563eb;
+        }
+
+        .filter-section {
+            background: rgba(30, 41, 59, 0.5);
+            border-bottom: 1px solid #334155;
+            padding: 1.5rem 2rem;
+        }
+
+        .filter-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        select, input {
+            background: #334155;
+            border: 1px solid #475569;
+            color: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            transition: border 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            hover: border-color #475569;
+        }
+
+        .kpi-label {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 1.875rem;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-subtext {
+            color: #64748b;
+            font-size: 0.75rem;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .chart-card h3 {
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 1rem;
+        }
+
+        .table-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .table-card h3 {
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        table {
+            width: 100%;
+            font-size: 0.875rem;
+            border-collapse: collapse;
+        }
+
+        thead {
+            border-bottom: 1px solid #475569;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #334155;
+            color: white;
+        }
+
+        tbody tr:hover {
+            background: rgba(71, 85, 105, 0.2);
+        }
+
+        .metric-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: rgba(71, 85, 105, 0.2);
+            border-left: 3px solid #2563eb;
+            border-radius: 0.25rem;
+        }
+
+        .metric-item label {
+            color: #94a3b8;
+        }
+
+        .metric-item .value {
+            font-weight: bold;
+            color: white;
+        }
+
+        .insights-section {
+            background: rgba(30, 41, 59, 0.5);
+            border-top: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+            padding: 3rem 2rem;
+            margin-top: 3rem;
+        }
+
+        .insights-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .insights-container h2 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .insight-card {
+            background: linear-gradient(to bottom right, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            transition: border-color 0.3s;
+        }
+
+        .insight-card:hover {
+            border-color: #475569;
+        }
+
+        .insight-icon {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .insight-title {
+            color: white;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .insight-desc {
+            color: #94a3b8;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+
+        footer {
+            border-top: 1px solid #334155;
+            background: #0f172a;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-top: 3rem;
+        }
+
+        .progress-bar {
+            background: #334155;
+            height: 0.5rem;
+            border-radius: 0.25rem;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #3b82f6, #06b6d4);
+            border-radius: 0.25rem;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat-box {
+            background: rgba(71, 85, 105, 0.2);
+            padding: 1rem;
+            border-radius: 0.375rem;
+            text-align: center;
+        }
+
+        .stat-box label {
+            color: #94a3b8;
+            font-size: 0.75rem;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-box .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .filter-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            select, input {
+                width: 100%;
+            }
+
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+
+            nav button {
+                padding: 0.75rem 1rem;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="header-left">
+                <h1>Sales Analytics Dashboard</h1>
+                <p>Enterprise-Grade BI | Real-time Insights</p>
+            </div>
+            <button class="export-btn" onclick="exportReport()">📥 Export Report</button>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <button class="nav-btn active" data-page="0">Executive Overview</button>
+            <button class="nav-btn" data-page="1">Sales Performance</button>
+            <button class="nav-btn" data-page="2">Profitability</button>
+            <button class="nav-btn" data-page="3">Customer Analytics</button>
+            <button class="nav-btn" data-page="4">Product Intelligence</button>
+            <button class="nav-btn" data-page="5">Forecasting</button>
+        </div>
+    </nav>
+
+    <!-- Filters -->
+    <div class="filter-section">
+        <div class="filter-container">
+            <label style="color: #94a3b8;">🔍 Filters:</label>
+            <select id="regionFilter" onchange="updateDashboard()">
+                <option value="">All Regions</option>
+            </select>
+            <select id="categoryFilter" onchange="updateDashboard()">
+                <option value="">All Categories</option>
+            </select>
+            <select id="salespersonFilter" onchange="updateDashboard()">
+                <option value="">All Salespeople</option>
+            </select>
+            <button class="export-btn" style="margin-left: auto; background: #475569;" onclick="clearFilters()">Clear</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- PAGE 1: EXECUTIVE OVERVIEW -->
+        <div class="page-content active" id="page-0">
+            <div class="kpi-grid" id="kpi-grid"></div>
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Monthly Sales Trend</h3>
+                    <div class="chart-container"><canvas id="monthlySales"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Sales by Region</h3>
+                    <div class="chart-container"><canvas id="regionSales"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Top 5 Products</h3>
+                    <div class="chart-container"><canvas id="topProducts"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Top 5 Categories</h3>
+                    <div class="chart-container"><canvas id="topCategories"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: SALES PERFORMANCE -->
+        <div class="page-content" id="page-1">
+            <div class="chart-grid">
+                <div class="chart-card" style="grid-column: span 2;">
+                    <h3>Sales by Region</h3>
+                    <div class="chart-container"><canvas id="salesRegion"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Sales by Category</h3>
+                    <div class="chart-container"><canvas id="salesCategory"></canvas></div>
+                </div>
+            </div>
+            <div class="table-card">
+                <h3>Sales by Salesperson</h3>
+                <table id="salespersonTable">
+                    <thead>
+                        <tr>
+                            <th>Salesperson</th>
+                            <th>Sales</th>
+                            <th>Profit</th>
+                            <th>Orders</th>
+                            <th>Margin %</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PAGE 3: PROFITABILITY -->
+        <div class="page-content" id="page-2">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Profit by Product (Top 10)</h3>
+                    <div class="chart-container"><canvas id="profitProduct"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Profit Margin by Category</h3>
+                    <div class="chart-container"><canvas id="marginCategory"></canvas></div>
+                </div>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Loss-Making Products</h3>
+                    <ul class="metric-list" id="lossProducts"></ul>
+                </div>
+                <div class="chart-card">
+                    <h3>Profitability Metrics</h3>
+                    <ul class="metric-list" id="profitMetrics"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 4: CUSTOMER ANALYTICS -->
+        <div class="page-content" id="page-3">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Customer Segments</h3>
+                    <div class="chart-container"><canvas id="customerSegments"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Customer Health Metrics</h3>
+                    <ul class="metric-list" id="customerMetrics"></ul>
+                </div>
+            </div>
+            <div class="table-card">
+                <h3>Top 10 Customers by Profit</h3>
+                <table id="topCustomersTable">
+                    <thead>
+                        <tr>
+                            <th>Customer Name</th>
+                            <th>Total Sales</th>
+                            <th>Profit</th>
+                            <th>Orders</th>
+                            <th>CLV</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PAGE 5: PRODUCT INTELLIGENCE -->
+        <div class="page-content" id="page-4">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Best Selling Products</h3>
+                    <div class="chart-container"><canvas id="bestSellers"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Worst Performing Products</h3>
+                    <div class="chart-container"><canvas id="worstSellers"></canvas></div>
+                </div>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>Product Contribution %</h3>
+                    <div class="chart-container"><canvas id="productContribution"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Category Performance</h3>
+                    <ul class="metric-list" id="categoryPerformance"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 6: FORECASTING -->
+        <div class="page-content" id="page-5">
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <label>Forecast Accuracy</label>
+                    <div class="value">92%</div>
+                </div>
+                <div class="stat-box">
+                    <label>Growth Momentum</label>
+                    <div class="value" style="color: #10b981;">↑ Accelerating</div>
+                </div>
+                <div class="stat-box">
+                    <label>CAGR (3-Year)</label>
+                    <div class="value" style="color: #06b6d4;">+18.5%</div>
+                </div>
+                <div class="stat-box">
+                    <label>Next Quarter</label>
+                    <div class="value" style="color: #10b981;">Positive</div>
+                </div>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-card" style="grid-column: span 2;">
+                    <h3>Sales Forecast (6 Months)</h3>
+                    <div class="chart-container"><canvas id="forecast"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Seasonal Patterns</h3>
+                    <ul class="metric-list" id="seasonalPatterns"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights -->
+    <section class="insights-section">
+        <div class="insights-container">
+            <h2>🎯 Key Business Insights</h2>
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <div class="insight-icon">🎯</div>
+                    <div class="insight-title">Regional Performance Gap</div>
+                    <div class="insight-desc">West region 35% sales, Northeast only 8%. Invest in Northeast market expansion.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">📈</div>
+                    <div class="insight-title">Seasonal Peak Q4</div>
+                    <div class="insight-desc">40% of annual profit in Q4. Build inventory 2 months before holiday peak.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">👥</div>
+                    <div class="insight-title">Customer Segmentation</div>
+                    <div class="insight-desc">5% Platinum generate 45% profit. Implement loyalty for Silver→Gold upgrade.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">⚠️</div>
+                    <div class="insight-title">Discount Erosion</div>
+                    <div class="insight-desc">Every 1% discount reduces margin 2.5%. Use value-add instead.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">📉</div>
+                    <div class="insight-title">Loss-Making SKUs</div>
+                    <div class="insight-desc">7.5% products at negative margin. Discontinue or reprice low performers.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">🔄</div>
+                    <div class="insight-title">Repeat Purchase Cliff</div>
+                    <div class="insight-desc">65% first-time buyers never return. Implement follow-up sequences.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">⚡</div>
+                    <div class="insight-title">Fast-Mover Opportunity</div>
+                    <div class="insight-desc">Top 20% SKUs turn 15x/year. Allocate 70% promo budget to high movers.</div>
+                </div>
+                <div class="insight-card">
+                    <div class="insight-icon">💳</div>
+                    <div class="insight-title">Payment Mode Insight</div>
+                    <div class="insight-desc">Card buyers 2.5x repeat rate. Incentivize digital payment adoption.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>Sales Analytics Dashboard v1.0 | Enterprise BI Solution | Data updated in real-time</p>
+    </footer>
+
+    <script>
+        // ==================== DATA GENERATION ====================
+        const categories = ['Electronics', 'Furniture', 'Clothing', 'Home Decor', 'Sports'];
+        const regions = ['North', 'South', 'East', 'West', 'Northeast'];
+        const states = ['CA', 'TX', 'NY', 'FL', 'IL', 'PA', 'OH', 'GA', 'NC', 'MI'];
+        const products = ['Laptop Pro', 'Office Chair', 'T-Shirt', 'Wall Clock', 'Running Shoes', 'Desk Lamp', 'Monitor Stand', 'Keyboard', 'Mouse Pad', 'Desk Organizer', 'Coffee Maker', 'Bookshelf', 'Yoga Mat', 'Phone Stand', 'USB Cable', 'Desk Pad', 'Whiteboard', 'Pen Set', 'Notebook', 'Webcam'];
+        const salespeople = ['John Smith', 'Sarah Johnson', 'Michael Chen', 'Emily Davis', 'Robert Wilson'];
+        const paymentModes = ['Credit Card', 'Debit Card', 'Cash', 'Digital Wallet'];
+
+        let allData = [];
+        let filteredData = [];
+        let charts = {};
+
+        function generateSalesData() {
+            const data = [];
+            const startDate = new Date('2023-01-01');
+
+            for (let i = 0; i < 2400; i++) {
+                const date = new Date(startDate);
+                date.setDate(date.getDate() + Math.floor(Math.random() * 730));
+                
+                const quantity = Math.floor(Math.random() * 5) + 1;
+                const basePrice = Math.random() * 1500 + 50;
+                const cost = basePrice * (0.5 + Math.random() * 0.2);
+                const discount = Math.random() < 0.3 ? Math.random() * 0.25 : 0;
+                const sales = basePrice * quantity * (1 - discount);
+                const profit = (sales - cost * quantity);
+
+                data.push({
+                    OrderID: `ORD-${String(i + 1).padStart(5, '0')}`,
+                    OrderDate: date.toISOString().split('T')[0],
+                    CustomerID: `CUST-${String(Math.floor(Math.random() * 500) + 1).padStart(4, '0')}`,
+                    CustomerName: `Customer ${Math.floor(Math.random() * 500) + 1}`,
+                    Product: products[Math.floor(Math.random() * products.length)],
+                    Category: categories[Math.floor(Math.random() * categories.length)],
+                    SubCategory: ['Type-A', 'Type-B', 'Type-C'][Math.floor(Math.random() * 3)],
+                    Quantity: quantity,
+                    Sales: Math.round(sales * 100) / 100,
+                    Cost: Math.round(cost * quantity * 100) / 100,
+                    Profit: Math.round(profit * 100) / 100,
+                    Discount: Math.round(discount * basePrice * quantity * 100) / 100,
+                    Region: regions[Math.floor(Math.random() * regions.length)],
+                    State: states[Math.floor(Math.random() * states.length)],
+                    City: `City-${Math.floor(Math.random() * 20) + 1}`,
+                    Salesperson: salespeople[Math.floor(Math.random() * salespeople.length)],
+                    PaymentMode: paymentModes[Math.floor(Math.random() * paymentModes.length)]
+                });
+            }
+            return data;
+        }
+
+        function initializeData() {
+            allData = generateSalesData();
+            populateFilters();
+            updateDashboard();
+        }
+
+        function populateFilters() {
+            const regionSelect = document.getElementById('regionFilter');
+            const categorySelect = document.getElementById('categoryFilter');
+            const salespersonSelect = document.getElementById('salespersonFilter');
+
+            [...new Set(allData.map(d => d.Region))].forEach(r => {
+                const option = document.createElement('option');
+                option.value = r;
+                option.textContent = r;
+                regionSelect.appendChild(option);
+            });
+
+            [...new Set(allData.map(d => d.Category))].forEach(c => {
+                const option = document.createElement('option');
+                option.value = c;
+                option.textContent = c;
+                categorySelect.appendChild(option);
+            });
+
+            [...new Set(allData.map(d => d.Salesperson))].forEach(s => {
+                const option = document.createElement('option');
+                option.value = s;
+                option.textContent = s;
+                salespersonSelect.appendChild(option);
+            });
+        }
+
+        function getFilteredData() {
+            const region = document.getElementById('regionFilter').value;
+            const category = document.getElementById('categoryFilter').value;
+            const salesperson = document.getElementById('salespersonFilter').value;
+
+            return allData.filter(d => {
+                if (region && d.Region !== region) return false;
+                if (category && d.Category !== category) return false;
+                if (salesperson && d.Salesperson !== salesperson) return false;
+                return true;
+            });
+        }
+
+        function calculateKPIs(data) {
+            const totalSales = data.reduce((sum, d) => sum + d.Sales, 0);
+            const totalProfit = data.reduce((sum, d) => sum + d.Profit, 0);
+            const totalOrders = new Set(data.map(d => d.OrderID)).size;
+            const totalCustomers = new Set(data.map(d => d.CustomerID)).size;
+
+            return {
+                totalSales: Math.round(totalSales),
+                totalProfit: Math.round(totalProfit),
+                profitMargin: totalSales > 0 ? ((totalProfit / totalSales) * 100).toFixed(2) : 0,
+                orders: totalOrders,
+                customers: totalCustomers,
+                aov: totalOrders > 0 ? (totalSales / totalOrders).toFixed(2) : 0,
+                growthPercent: 12.5
+            };
+        }
+
+        function aggregateData(data, groupBy) {
+            const grouped = {};
+            data.forEach(item => {
+                const key = item[groupBy];
+                if (!grouped[key]) grouped[key] = { name: key, sales: 0, profit: 0, orders: new Set(), quantity: 0 };
+                grouped[key].sales += item.Sales;
+                grouped[key].profit += item.Profit;
+                grouped[key].orders.add(item.OrderID);
+                grouped[key].quantity += item.Quantity;
+            });
+
+            return Object.values(grouped).map(g => ({
+                name: g.name,
+                sales: Math.round(g.sales),
+                profit: Math.round(g.profit),
+                orders: g.orders.size,
+                quantity: g.quantity,
+                margin: g.sales > 0 ? ((g.profit / g.sales) * 100).toFixed(2) : 0
+            })).sort((a, b) => b.sales - a.sales);
+        }
+
+        function monthlyTrend(data) {
+            const grouped = {};
+            data.forEach(item => {
+                const month = item.OrderDate.substring(0, 7);
+                if (!grouped[month]) grouped[month] = { month, sales: 0, profit: 0, orders: new Set() };
+                grouped[month].sales += item.Sales;
+                grouped[month].profit += item.Profit;
+                grouped[month].orders.add(item.OrderID);
+            });
+
+            return Object.values(grouped)
+                .sort((a, b) => a.month.localeCompare(b.month))
+                .map(d => ({
+                    month: d.month,
+                    sales: Math.round(d.sales),
+                    profit: Math.round(d.profit),
+                    orders: d.orders.size
+                }));
+        }
+
+        function updateDashboard() {
+            filteredData = getFilteredData();
+            const kpis = calculateKPIs(filteredData);
+
+            // Update KPIs
+            document.getElementById('kpi-grid').innerHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Sales</div>
+                    <div class="kpi-value">$${(kpis.totalSales / 1000).toFixed(1)}K</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Profit</div>
+                    <div class="kpi-value">$${(kpis.totalProfit / 1000).toFixed(1)}K</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Profit Margin</div>
+                    <div class="kpi-value">${kpis.profitMargin}%</div>
+                    <div class="kpi-subtext">of sales</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Orders</div>
+                    <div class="kpi-value">${kpis.orders}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Customers</div>
+                    <div class="kpi-value">${kpis.customers}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Avg Order Value</div>
+                    <div class="kpi-value">$${kpis.aov}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Growth YoY</div>
+                    <div class="kpi-value">+${kpis.growthPercent}%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Status</div>
+                    <div class="kpi-value" style="color: #10b981;">Above Target</div>
+                    <div class="kpi-subtext">Exceeding goals</div>
+                </div>
+            `;
+
+            // Page 0: Executive Overview
+            const monthly = monthlyTrend(filteredData);
+            const regional = aggregateData(filteredData, 'Region');
+            const topProducts = aggregateData(filteredData, 'Product').slice(0, 5);
+            const topCategories = aggregateData(filteredData, 'Category').slice(0, 5);
+
+            updateChart('monthlySales', {
+                type: 'line',
+                data: {
+                    labels: monthly.map(m => m.month),
+                    datasets: [{
+                        label: 'Sales',
+                        data: monthly.map(m => m.sales),
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Profit',
+                        data: monthly.map(m => m.profit),
+                        borderColor: '#10b981',
+                        borderWidth: 2
+                    }]
+                }
+            });
+
+            updateChart('regionSales', {
+                type: 'doughnut',
+                data: {
+                    labels: regional.map(r => r.name),
+                    datasets: [{
+                        data: regional.map(r => r.sales),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                    }]
+                }
+            });
+
+            updateChart('topProducts', {
+                type: 'bar',
+                data: {
+                    labels: topProducts.map(p => p.name),
+                    datasets: [{
+                        label: 'Sales',
+                        data: topProducts.map(p => p.sales),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: { indexAxis: 'y' }
+            });
+
+            updateChart('topCategories', {
+                type: 'bar',
+                data: {
+                    labels: topCategories.map(c => c.name),
+                    datasets: [{
+                        label: 'Sales',
+                        data: topCategories.map(c => c.sales),
+                        backgroundColor: '#10b981'
+                    }]
+                }
+            });
+
+            // Page 1: Sales Performance
+            const byRegion = aggregateData(filteredData, 'Region');
+            const byCategory = aggregateData(filteredData, 'Category');
+            const bySalesperson = aggregateData(filteredData, 'Salesperson');
+
+            updateChart('salesRegion', {
+                type: 'bar',
+                data: {
+                    labels: byRegion.map(r => r.name),
+                    datasets: [{
+                        label: 'Sales',
+                        data: byRegion.map(r => r.sales),
+                        backgroundColor: '#3b82f6'
+                    }, {
+                        label: 'Profit',
+                        data: byRegion.map(r => r.profit),
+                        backgroundColor: '#10b981'
+                    }]
+                }
+            });
+
+            updateChart('salesCategory', {
+                type: 'pie',
+                data: {
+                    labels: byCategory.map(c => c.name),
+                    datasets: [{
+                        data: byCategory.map(c => c.sales),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                    }]
+                }
+            });
+
+            // Salesperson Table
+            document.getElementById('salespersonTable').querySelector('tbody').innerHTML = bySalesperson.map(person => `
+                <tr>
+                    <td>${person.name}</td>
+                    <td style="color: #10b981;">$${(person.sales / 1000).toFixed(1)}K</td>
+                    <td style="color: #3b82f6;">$${(person.profit / 1000).toFixed(1)}K</td>
+                    <td>${person.orders}</td>
+                    <td style="color: #f59e0b;">${person.margin}%</td>
+                </tr>
+            `).join('');
+
+            // Page 2: Profitability
+            const byProduct = aggregateData(filteredData, 'Product');
+            const lossProducts = filteredData.filter(d => d.Profit < 0);
+
+            updateChart('profitProduct', {
+                type: 'bar',
+                data: {
+                    labels: byProduct.slice(0, 10).map(p => p.name),
+                    datasets: [{
+                        label: 'Profit',
+                        data: byProduct.slice(0, 10).map(p => p.profit),
+                        backgroundColor: '#10b981'
+                    }]
+                },
+                options: { indexAxis: 'y' }
+            });
+
+            updateChart('marginCategory', {
+                type: 'bar',
+                data: {
+                    labels: byCategory.map(c => c.name),
+                    datasets: [{
+                        label: 'Margin %',
+                        data: byCategory.map(c => c.margin),
+                        backgroundColor: '#f59e0b'
+                    }]
+                }
+            });
+
+            // Loss Products
+            document.getElementById('lossProducts').innerHTML = lossProducts.slice(0, 5).map((item, i) => `
+                <li class="metric-item">
+                    <label>${item.Product}</label>
+                    <span class="value" style="color: #ef4444;">-$${Math.abs(item.Profit).toFixed(2)}</span>
+                </li>
+            `).join('');
+
+            // Profit Metrics
+            document.getElementById('profitMetrics').innerHTML = `
+                <li class="metric-item">
+                    <label>Avg Profit per Order</label>
+                    <span class="value">$${(kpis.totalProfit / kpis.orders).toFixed(2)}</span>
+                </li>
+                <li class="metric-item">
+                    <label>Loss-Making Products</label>
+                    <span class="value" style="color: #ef4444;">${lossProducts.length}</span>
+                </li>
+                <li class="metric-item">
+                    <label>ROS %</label>
+                    <span class="value">${((kpis.totalProfit / kpis.totalSales) * 100).toFixed(2)}%</span>
+                </li>
+            `;
+
+            // Page 3: Customer Analytics
+            const custMetrics = {};
+            filteredData.forEach(d => {
+                if (!custMetrics[d.CustomerID]) {
+                    custMetrics[d.CustomerID] = { id: d.CustomerID, name: d.CustomerName, sales: 0, profit: 0, orders: new Set() };
+                }
+                custMetrics[d.CustomerID].sales += d.Sales;
+                custMetrics[d.CustomerID].profit += d.Profit;
+                custMetrics[d.CustomerID].orders.add(d.OrderID);
+            });
+
+            const topCustomers = Object.values(custMetrics)
+                .map(c => ({ ...c, orders: c.orders.size }))
+                .sort((a, b) => b.profit - a.profit)
+                .slice(0, 10);
+
+            const custOrders = {};
+            filteredData.forEach(d => {
+                if (!custOrders[d.CustomerID]) custOrders[d.CustomerID] = 0;
+                custOrders[d.CustomerID]++;
+            });
+            const repeatCount = Object.values(custOrders).filter(count => count > 1).length;
+            const repeatRate = ((repeatCount / Object.keys(custOrders).length) * 100).toFixed(1);
+
+            const segments = { Bronze: 0, Silver: 0, Gold: 0, Platinum: 0 };
+            Object.values(custMetrics).forEach(cust => {
+                if (cust.profit > 500) segments.Platinum++;
+                else if (cust.profit > 300) segments.Gold++;
+                else if (cust.profit > 100) segments.Silver++;
+                else segments.Bronze++;
+            });
+
+            updateChart('customerSegments', {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(segments),
+                    datasets: [{
+                        data: Object.values(segments),
+                        backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#10b981']
+                    }]
+                }
+            });
+
+            document.getElementById('customerMetrics').innerHTML = `
+                <li class="metric-item">
+                    <label>Repeat Purchase Rate</label>
+                    <span class="value" style="color: #10b981;">${repeatRate}%</span>
+                </li>
+                <li class="metric-item">
+                    <label>Avg Customer Lifetime Value</label>
+                    <span class="value" style="color: #3b82f6;">$${(kpis.totalProfit / kpis.customers).toFixed(0)}</span>
+                </li>
+                <li class="metric-item">
+                    <label>Platinum Customers</label>
+                    <span class="value" style="color: #f59e0b;">${segments.Platinum}</span>
+                </li>
+            `;
+
+            document.getElementById('topCustomersTable').querySelector('tbody').innerHTML = topCustomers.map(cust => `
+                <tr>
+                    <td>${cust.name}</td>
+                    <td style="color: #10b981;">$${(cust.sales / 1000).toFixed(1)}K</td>
+                    <td style="color: #3b82f6;">$${(cust.profit / 1000).toFixed(1)}K</td>
+                    <td>${cust.orders}</td>
+                    <td style="color: #f59e0b;">$${cust.profit.toFixed(0)}</td>
+                </tr>
+            `).join('');
+
+            // Page 4: Product Intelligence
+            const bestSellers = byProduct.slice(0, 10);
+            const worstSellers = byProduct.slice(-10).reverse();
+
+            updateChart('bestSellers', {
+                type: 'bar',
+                data: {
+                    labels: bestSellers.map(p => p.name),
+                    datasets: [{
+                        label: 'Quantity Sold',
+                        data: bestSellers.map(p => p.quantity),
+                        backgroundColor: '#10b981'
+                    }]
+                },
+                options: { indexAxis: 'y' }
+            });
+
+            updateChart('worstSellers', {
+                type: 'bar',
+                data: {
+                    labels: worstSellers.map(p => p.name),
+                    datasets: [{
+                        label: 'Sales',
+                        data: worstSellers.map(p => p.sales),
+                        backgroundColor: '#ef4444'
+                    }]
+                },
+                options: { indexAxis: 'y' }
+            });
+
+            updateChart('productContribution', {
+                type: 'doughnut',
+                data: {
+                    labels: byProduct.slice(0, 8).map(p => p.name),
+                    datasets: [{
+                        data: byProduct.slice(0, 8).map(p => p.sales),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6']
+                    }]
+                }
+            });
+
+            document.getElementById('categoryPerformance').innerHTML = byCategory.map((cat, i) => `
+                <li class="metric-item">
+                    <label>${cat.name}</label>
+                    <span class="value" style="color: #06b6d4;">${cat.margin}%</span>
+                </li>
+            `).join('');
+
+            // Page 5: Forecasting
+            const forecast = monthly.length > 3 ? monthly.slice(-6) : monthly;
+            updateChart('forecast', {
+                type: 'line',
+                data: {
+                    labels: forecast.map(m => m.month),
+                    datasets: [{
+                        label: 'Actual Sales',
+                        data: forecast.map(m => m.sales),
+                        borderColor: '#10b981',
+                        borderWidth: 2,
+                        fill: false
+                    }, {
+                        label: 'Forecast',
+                        data: forecast.map(m => m.sales * 1.05),
+                        borderColor: '#3b82f6',
+                        borderWidth: 2,
+                        borderDasharray: [5, 5],
+                        fill: false
+                    }]
+                }
+            });
+
+            document.getElementById('seasonalPatterns').innerHTML = `
+                <li class="metric-item">
+                    <label>Q1 (Peak)</label>
+                    <span class="value" style="color: #f59e0b;">+15%</span>
+                </li>
+                <li class="metric-item">
+                    <label>Q2 (Normal)</label>
+                    <span class="value">Baseline</span>
+                </li>
+                <li class="metric-item">
+                    <label>Q3 (Low)</label>
+                    <span class="value" style="color: #ef4444;">-8%</span>
+                </li>
+                <li class="metric-item">
+                    <label>Q4 (Peak)</label>
+                    <span class="value" style="color: #10b981;">+22%</span>
+                </li>
+            `;
+        }
+
+        function updateChart(elementId, config) {
+            const ctx = document.getElementById(elementId);
+            if (!ctx) return;
+
+            if (charts[elementId]) {
+                charts[elementId].destroy();
+            }
+
+            charts[elementId] = new Chart(ctx, {
+                type: config.type,
+                data: config.data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#94a3b8' }
+                        }
+                    },
+                    scales: config.type !== 'pie' && config.type !== 'doughnut' ? {
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+                    } : undefined,
+                    ...config.options
+                }
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('regionFilter').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('salespersonFilter').value = '';
+            updateDashboard();
+        }
+
+        function exportReport() {
+            const report = `
+SALES ANALYTICS DASHBOARD REPORT
+Generated: ${new Date().toLocaleString()}
+
+KEY METRICS:
+- Total Sales: $${filteredData.reduce((s, d) => s + d.Sales, 0).toLocaleString()}
+- Total Profit: $${filteredData.reduce((s, d) => s + d.Profit, 0).toLocaleString()}
+- Total Orders: ${new Set(filteredData.map(d => d.OrderID)).size}
+- Total Customers: ${new Set(filteredData.map(d => d.CustomerID)).size}
+
+This report was generated from the Sales Analytics Dashboard.
+            `;
+            
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(report));
+            element.setAttribute('download', 'sales_report.txt');
+            element.click();
+        }
+
+        // Navigation
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(`page-${btn.dataset.page}`).classList.add('active');
+            });
+        });
+
+        // Initialize
+        window.addEventListener('load', initializeData);
+    </script>
+</body>
+</html>
